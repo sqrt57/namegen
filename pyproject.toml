@@ -15,6 +15,12 @@ dependencies = [
     "tqdm>=4.67.3",
 ]
 
+[tool.setuptools.packages.find]
+include = ["namegen*"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
 [tool.uv.sources]
 torch = [
   { index = "pytorch-cu130" },

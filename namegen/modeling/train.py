@@ -1,15 +1,14 @@
 
 import collections
-from typing import Any
 
 import torch
 from torch import nn
 import torch.nn.functional as F
 from tqdm import tqdm
 
-
-from namegen.dataset import Dataset, InfiniteDataLoader
+from namegen.dataset import Batch, InfiniteDataLoader
 from namegen.modeling.model import BigramsModel
+from namegen.tokenizer import CharTokenizer
 
 __all__ = [
     'train_bigram_model',
@@ -19,15 +18,15 @@ __all__ = [
 ]
 
 
-def train_bigram_model(dataset: Dataset, prior : int | float = 0):
-    features = dataset.features
-    labels = dataset.labels
-    N = torch.zeros((dataset.nalphabet, dataset.nalphabet), dtype=torch.int64)
+def train_bigram_model(data: Batch, tokenizer: CharTokenizer, prior: int | float = 0):
+    features = data.features
+    labels = data.labels
+    N = torch.zeros((tokenizer.dict_size(), tokenizer.dict_size()), dtype=torch.int64)
     for i in range(features.shape[0]):
         for j in range(features.shape[1]):
             if labels[i, j] >= 0:
                 N[features[i, j], labels[i, j]] += 1
-    model = BigramsModel(N, prior, nalphabet=dataset.nalphabet)
+    model = BigramsModel(N, prior, nalphabet=tokenizer.dict_size())
     return model
 
 Hyper = collections.namedtuple('Hyper', 'name context_size model batch_size nsteps model_kwargs optimizer lr optimizer_kwargs shuffle seed',
@@ -35,8 +34,9 @@ Hyper = collections.namedtuple('Hyper', 'name context_size model batch_size nste
 Result = collections.namedtuple('Result', 'hyper model steps train_metrics')
 
 class Trainer:
-    def __init__(self, dataset: Dataset, device="cpu"):
-        self.dataset = dataset
+    def __init__(self, data: Batch, tokenizer: CharTokenizer, device="cpu"):
+        self.data = data
+        self.tokenizer = tokenizer
         self.loss_fn = nn.CrossEntropyLoss(ignore_index=-1)
         self.device = device
 
@@ -47,16 +47,16 @@ class Trainer:
             torch.seed()
         else:
             torch.manual_seed(hyper.seed)
-        model = hyper.model(nalphabet=self.dataset.nalphabet, context_size=hyper.context_size, **hyper.model_kwargs).to(device=self.device)
+        model = hyper.model(nalphabet=self.tokenizer.dict_size(), context_size=hyper.context_size, **hyper.model_kwargs).to(device=self.device)
         optimizer = hyper.optimizer(model.parameters(), lr=hyper.lr, **hyper.optimizer_kwargs)
-        dataloader = InfiniteDataLoader(self.dataset, hyper.batch_size, self.device)
-        features = self.dataset.features.to(device=self.device)
-        labels = self.dataset.labels.to(device=self.device)
+        dataloader = InfiniteDataLoader(self.data, hyper.batch_size, self.device)
+        features = self.data.features.to(device=self.device)
+        labels = self.data.labels.to(device=self.device)
 
         steps = []
         train_metrics = { 'loss': [] }
         model.train()
-        
+
         for nstep in tqdm(range(hyper.nsteps), desc="Steps"):
             features, labels = dataloader.next()
             model.train()
@@ -65,7 +65,7 @@ class Trainer:
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             optimizer.step()
-            
+
             if nstep % 10 == 0:
                 model.eval()
                 with torch.no_grad():

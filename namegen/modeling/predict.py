@@ -2,9 +2,10 @@ import torch
 from torch import nn
 import torch.nn.functional as F
 
-from namegen.dataset import Dataset
+from namegen.dataset import Batch
+from namegen.tokenizer import CharTokenizer
 
-def generate(dataset: Dataset, model: nn.Module, N=20, T=1, max_len=100):
+def generate(data: Batch, tokenizer: CharTokenizer, model: nn.Module, N=20, T=1, max_len=100):
     model.eval()
     context_size: int = model.context_size()
     x = torch.zeros(N, 1, dtype=torch.int64)
@@ -22,14 +23,14 @@ def generate(dataset: Dataset, model: nn.Module, N=20, T=1, max_len=100):
         row = x[n, 1:].tolist()
         if 0 in row:
             row = row[:row.index(0)]
-        word = ''.join([dataset.itoc[i] for i in row])
+        word = tokenizer.indices_to_str(row)
         result.append(word)
     return result
 
 
-def calculate_loss(dataset: Dataset, model: nn.Module):
+def calculate_loss(data: Batch, model: nn.Module):
     model.eval()
     with torch.no_grad():
         loss_fn = nn.CrossEntropyLoss(ignore_index=-1)
-        pred = model(dataset.features)
-        return loss_fn(pred.flatten(0, 1), dataset.labels.flatten(0, 1))
+        pred = model(data.features)
+        return loss_fn(pred.flatten(0, 1), data.labels.flatten(0, 1))

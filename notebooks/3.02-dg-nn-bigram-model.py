@@ -36,11 +36,11 @@ from namegen.modeling.predict import generate, calculate_loss
 
 
 # %%
-dataset = uk_towns_and_counties('../data')
+dataset, tokenizer = uk_towns_and_counties('../data')
 
 # %%
-baseline_model = train_bigram_model(dataset, 0.1)
-random_model = BigramsModel(torch.ones((dataset.nalphabet, dataset.nalphabet)), nalphabet=dataset.nalphabet)
+baseline_model = train_bigram_model(dataset, tokenizer, 0.1)
+random_model = BigramsModel(torch.ones((tokenizer.dict_size(), tokenizer.dict_size())), nalphabet=tokenizer.dict_size())
 
 # %%
 optimizer = torch.optim.AdamW
@@ -52,7 +52,7 @@ hyper = [
 ]
 
 # %%
-trainer = Trainer(dataset)
+trainer = Trainer(dataset, tokenizer)
 
 # %%
 results = []
@@ -88,14 +88,14 @@ seed = 649431853
 df = pd.DataFrame()
 
 torch.random.manual_seed(seed)
-df['random'] = generate(dataset, random_model)
+df['random'] = generate(dataset, tokenizer, random_model)
 
 for r in results:
     torch.random.manual_seed(seed)
-    df[r.hyper.name] = generate(dataset, r.model)
+    df[r.hyper.name] = generate(dataset, tokenizer, r.model)
 
 torch.random.manual_seed(seed)
-df['baseline'] = generate(dataset, baseline_model)
+df['baseline'] = generate(dataset, tokenizer, baseline_model)
 
 df
 
@@ -106,6 +106,6 @@ df = pd.DataFrame()
 for T in [0.1, 0.5, 0.9, 1.0, 1.1, 1.2, 1.5]:
     name = f"{T:.2}"
     torch.random.manual_seed(seed)
-    df[name] = generate(dataset, model, T=T)
+    df[name] = generate(dataset, tokenizer, model, T=T)
 
 df

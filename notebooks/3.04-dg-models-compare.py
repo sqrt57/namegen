@@ -5,7 +5,7 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.19.1
+#       jupytext_version: 1.19.4
 #   kernelspec:
 #     display_name: Python 3 (ipykernel)
 #     language: python
@@ -42,7 +42,7 @@ device = torch.accelerator.current_accelerator().type
 print(f"Using {device} device")
 
 # %%
-dataset = uk_towns_and_counties('../data')
+dataset, tokenizer = uk_towns_and_counties('../data')
 
 # %%
 optimizer = torch.optim.AdamW
@@ -56,16 +56,16 @@ hyper = [
          model=EmbeddingMLP, model_kwargs={ 'nembedding': 8, 'nhidden': 400 }),
     Hyper(name='RNN', context_size=3, batch_size=128, nsteps=3000, lr=1e-3, optimizer=optimizer, seed=seed,
          model=RNN, model_kwargs={ 'nembedding': 2, 'nstate': 50 }),
-    Hyper(name='RNN big', context_size=8, batch_size=128, nsteps=3000, lr=1e-3, optimizer=optimizer, seed=seed,
-         model=RNN, model_kwargs={ 'nembedding': 8, 'nstate': 400 }),
-    Hyper(name='LSTM', context_size=3, batch_size=128, nsteps=3000, lr=1e-3, optimizer=optimizer, seed=seed,
-         model=LSTM, model_kwargs={ 'nembedding': 2, 'nstate': 50 }),
-    Hyper(name='LSTM big', context_size=8, batch_size=128, nsteps=3000, lr=1e-3, optimizer=optimizer, seed=seed,
-         model=LSTM, model_kwargs={ 'nembedding': 8, 'nstate': 400 }),
+    # Hyper(name='RNN big', context_size=8, batch_size=128, nsteps=3000, lr=1e-3, optimizer=optimizer, seed=seed,
+    #      model=RNN, model_kwargs={ 'nembedding': 8, 'nstate': 400 }),
+    # Hyper(name='LSTM', context_size=3, batch_size=128, nsteps=3000, lr=1e-3, optimizer=optimizer, seed=seed,
+    #      model=LSTM, model_kwargs={ 'nembedding': 2, 'nstate': 50 }),
+    # Hyper(name='LSTM big', context_size=8, batch_size=128, nsteps=3000, lr=1e-3, optimizer=optimizer, seed=seed,
+    #      model=LSTM, model_kwargs={ 'nembedding': 8, 'nstate': 400 }),
 ]
 
 # %%
-trainer = Trainer(dataset, device=device)
+trainer = Trainer(dataset, tokenizer, device=device)
 
 # %%
 results = []
@@ -100,7 +100,7 @@ df = pd.DataFrame()
 
 for r in results:
     torch.random.manual_seed(seed)
-    df[r.hyper.name] = generate(dataset, r.model)
+    df[r.hyper.name] = generate(dataset, tokenizer, r.model)
 
 df
 
@@ -111,7 +111,7 @@ df = pd.DataFrame()
 for T in [0.1, 0.5, 0.9, 1.0, 1.1, 1.2, 1.5]:
     name = f"{T:.2}"
     torch.random.manual_seed(seed)
-    df[name] = generate(dataset, model, T=T)
+    df[name] = generate(dataset, tokenizer, model, T=T)
 
 df
 
@@ -131,7 +131,7 @@ x = model.emb.weight[:,0].tolist()
 y = model.emb.weight[:,1].tolist()
 plt.scatter(x, y)
 
-for i in range(dataset.nalphabet):
-    plt.annotate(dataset.itoc[i], (x[i], y[i]))
+for i in range(tokenizer.dict_size()):
+    plt.annotate(tokenizer.alphabet[i], (x[i], y[i]))
 
 # %%

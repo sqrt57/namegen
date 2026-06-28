@@ -6,6 +6,8 @@ __all__ = [
     'BigramsModel',
     'OneLayerBigramModel',
     'EmbeddingMLP',
+    'RNN',
+    'LSTM',
 ]
 
 class BigramsModel(nn.Module):

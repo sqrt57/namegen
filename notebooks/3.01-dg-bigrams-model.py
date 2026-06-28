@@ -54,9 +54,9 @@ print(tokenizer._itoc)
 # %%
 random_model = BigramsModel(torch.ones((tokenizer.dict_size(), tokenizer.dict_size())))
 
-model_00 = train_bigram_model(dataset, tokenizer, 0)
-model_05 = train_bigram_model(dataset, tokenizer, 0.5)
-model_10 = train_bigram_model(dataset, tokenizer, 1)
+model_00 = train_bigram_model(dataset, tokenizer.dict_size(), 0)
+model_05 = train_bigram_model(dataset, tokenizer.dict_size(), 0.5)
+model_10 = train_bigram_model(dataset, tokenizer.dict_size(), 1)
 model = model_05
 
 # %%

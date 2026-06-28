@@ -59,7 +59,7 @@ hyper = [
 ]
 
 # %%
-trainer = Trainer(dataset, tokenizer, device=device)
+trainer = Trainer(dataset, tokenizer.dict_size(), device=device)
 
 # %%
 results = []

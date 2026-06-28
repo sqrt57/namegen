@@ -39,7 +39,7 @@ from namegen.modeling.predict import generate, calculate_loss
 dataset, tokenizer = uk_towns_and_counties('../data')
 
 # %%
-baseline_model = train_bigram_model(dataset, tokenizer, 0.1)
+baseline_model = train_bigram_model(dataset, tokenizer.dict_size(), 0.1)
 random_model = BigramsModel(torch.ones((tokenizer.dict_size(), tokenizer.dict_size())), nalphabet=tokenizer.dict_size())
 
 # %%
@@ -52,7 +52,7 @@ hyper = [
 ]
 
 # %%
-trainer = Trainer(dataset, tokenizer)
+trainer = Trainer(dataset, tokenizer.dict_size())
 
 # %%
 results = []

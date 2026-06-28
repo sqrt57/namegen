@@ -56,16 +56,16 @@ hyper = [
          model=EmbeddingMLP, model_kwargs={ 'nembedding': 8, 'nhidden': 400 }),
     Hyper(name='RNN', context_size=3, batch_size=128, nsteps=3000, lr=1e-3, optimizer=optimizer, seed=seed,
          model=RNN, model_kwargs={ 'nembedding': 2, 'nstate': 50 }),
-    # Hyper(name='RNN big', context_size=8, batch_size=128, nsteps=3000, lr=1e-3, optimizer=optimizer, seed=seed,
-    #      model=RNN, model_kwargs={ 'nembedding': 8, 'nstate': 400 }),
-    # Hyper(name='LSTM', context_size=3, batch_size=128, nsteps=3000, lr=1e-3, optimizer=optimizer, seed=seed,
-    #      model=LSTM, model_kwargs={ 'nembedding': 2, 'nstate': 50 }),
-    # Hyper(name='LSTM big', context_size=8, batch_size=128, nsteps=3000, lr=1e-3, optimizer=optimizer, seed=seed,
-    #      model=LSTM, model_kwargs={ 'nembedding': 8, 'nstate': 400 }),
+    Hyper(name='RNN big', context_size=8, batch_size=128, nsteps=3000, lr=1e-3, optimizer=optimizer, seed=seed,
+         model=RNN, model_kwargs={ 'nembedding': 8, 'nstate': 400 }),
+    Hyper(name='LSTM', context_size=3, batch_size=128, nsteps=3000, lr=1e-3, optimizer=optimizer, seed=seed,
+         model=LSTM, model_kwargs={ 'nembedding': 2, 'nstate': 50 }),
+    Hyper(name='LSTM big', context_size=8, batch_size=128, nsteps=3000, lr=1e-3, optimizer=optimizer, seed=seed,
+         model=LSTM, model_kwargs={ 'nembedding': 8, 'nstate': 400 }),
 ]
 
 # %%
-trainer = Trainer(dataset, tokenizer, device=device)
+trainer = Trainer(dataset, tokenizer.dict_size(), device=device)
 
 # %%
 results = []

@@ -30,7 +30,7 @@ from torch import nn
 import torch.nn.functional as F
 from torch.profiler import profile, ProfilerActivity, record_function
 
-from namegen.dataset import uk_towns_and_counties, InfiniteDataLoader
+from namegen.dataset import uk_towns_and_counties_split, InfiniteDataLoader
 from namegen.modeling.model import BigramsModel, OneLayerBigramModel, EmbeddingMLP, RNN, LSTM
 from namegen.modeling.train import train_bigram_model, Trainer, Hyper, Result
 from namegen.modeling.predict import generate, calculate_loss
@@ -42,7 +42,8 @@ device = torch.accelerator.current_accelerator().type
 print(f"Using {device} device")
 
 # %%
-dataset, tokenizer = uk_towns_and_counties('../data')
+split = uk_towns_and_counties_split('../data', seed=0)
+dataset, tokenizer = split.train, split.tokenizer
 
 # %%
 optimizer = torch.optim.AdamW
@@ -65,7 +66,7 @@ hyper = [
 ]
 
 # %%
-trainer = Trainer(dataset, tokenizer.dict_size(), device=device)
+trainer = Trainer(split, device=device)
 
 # %%
 results = []
@@ -91,7 +92,7 @@ plt.plot()
 
 # %%
 for r in results:
-    print(calculate_loss(dataset, r.model))
+    print(f"{r.hyper.name}: train={calculate_loss(dataset, r.model):.4f} test={r.test_loss:.4f}")
 
 # %%
 seed = 649431853

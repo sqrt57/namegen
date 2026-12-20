@@ -1,3 +1,4 @@
+import random
 from collections import namedtuple
 from functools import cache
 from pathlib import Path
@@ -9,15 +10,15 @@ from namegen.tokenizer import CharTokenizer
 
 __all__ = [
     'Batch',
-    'make_dataset',
+    'Dataset',
+    'make_batch',
+    'split_names',
     'uk_towns_and_counties',
+    'uk_towns_and_counties_split',
 ]
 
-def read_uk_towns(data_path):
-    return pd.read_csv(Path(data_path) / 'raw' / 'uk-towns.csv', skipinitialspace=True)
-
 def uk_towns_and_counties_list(data_path: str) -> list[str]:
-    df = read_uk_towns(data_path)
+    df = pd.read_csv(Path(data_path) / 'raw' / 'uk-towns.csv', skipinitialspace=True)
     lst = pd.concat([df['Town'], df['County']]).str.lower().drop_duplicates().to_list()
     for sep in ['/', '(', ')']:
         result = []
@@ -28,8 +29,9 @@ def uk_towns_and_counties_list(data_path: str) -> list[str]:
 
 
 Batch = namedtuple("Batch", "features labels")
+Dataset = namedtuple("Dataset", "train test tokenizer")
 
-def make_dataset(strings: list[str], tokenizer: CharTokenizer) -> Batch:
+def make_batch(strings: list[str], tokenizer: CharTokenizer) -> Batch:
     max_len = max((len(s) for s in strings), default=0)
     features = []
     labels = []
@@ -60,8 +62,33 @@ class InfiniteDataLoader:
         return Batch(self.features[ix], self.labels[ix])
 
 
+def split_names(
+    names: list[str],
+    train_frac: float = 0.9,
+    seed: int | None = None,
+) -> tuple[list[str], list[str]]:
+    if seed is None:
+        seed = random.randrange(2**32)
+    rng = random.Random(seed)
+    shuffled = list(names)
+    rng.shuffle(shuffled)
+    n_train = round(len(shuffled) * train_frac)
+    return shuffled[:n_train], shuffled[n_train:]
+
+
 @cache
 def uk_towns_and_counties(data_path: str) -> tuple[Batch, CharTokenizer]:
     towns_and_counties = uk_towns_and_counties_list(data_path)
     tokenizer = CharTokenizer(towns_and_counties)
-    return make_dataset(towns_and_counties, tokenizer), tokenizer
+    return make_batch(towns_and_counties, tokenizer), tokenizer
+
+
+def uk_towns_and_counties_split(
+    data_path: str,
+    train_frac: float = 0.9,
+    seed: int | None = None,
+) -> Dataset:
+    names = uk_towns_and_counties_list(data_path)
+    train_names, test_names = split_names(names, train_frac, seed)
+    tokenizer = CharTokenizer(train_names)
+    return Dataset(make_batch(train_names, tokenizer), make_batch(test_names, tokenizer), tokenizer)

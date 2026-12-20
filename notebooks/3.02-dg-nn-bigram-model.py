@@ -29,14 +29,15 @@ import torch
 from torch import nn
 import torch.nn.functional as F
 
-from namegen.dataset import uk_towns_and_counties
+from namegen.dataset import uk_towns_and_counties_split
 from namegen.modeling.model import BigramsModel, OneLayerBigramModel
 from namegen.modeling.train import train_bigram_model, Trainer, Hyper, Result
 from namegen.modeling.predict import generate, calculate_loss
 
 
 # %%
-dataset, tokenizer = uk_towns_and_counties('../data')
+split = uk_towns_and_counties_split('../data', seed=0)
+dataset, tokenizer = split.train, split.tokenizer
 
 # %%
 baseline_model = train_bigram_model(dataset, tokenizer.dict_size(), 0.1)
@@ -52,7 +53,7 @@ hyper = [
 ]
 
 # %%
-trainer = Trainer(dataset, tokenizer.dict_size())
+trainer = Trainer(split)
 
 # %%
 results = []
@@ -79,7 +80,7 @@ plt.plot()
 # %%
 print(calculate_loss(dataset, random_model))
 for r in results:
-    print(calculate_loss(dataset, r.model))
+    print(f"{r.hyper.name}: train={calculate_loss(dataset, r.model):.4f} test={r.test_loss:.4f}")
 print(calculate_loss(dataset, baseline_model))
 
 # %%
